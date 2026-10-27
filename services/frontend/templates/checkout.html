@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1 style="margin-bottom: 1.5rem;">Checkout</h1>
+
+<div style="max-width: 600px; margin: 0 auto; background: var(--bg-surface); padding: 2rem; border-radius: 8px; border: 1px solid var(--border);">
+  <form action="/checkout" method="POST">
+    <h3 style="margin-bottom: 1rem; color: var(--accent);">Shipping Address</h3>
+    <div class="form-group">
+      <label>Email Address</label>
+      <input type="email" name="email" class="form-control" value="shopper@example.com" required>
+    </div>
+    <div class="form-group">
+      <label>Street Address</label>
+      <input type="text" name="street_address" class="form-control" value="1600 Amphitheatre Pkwy" required>
+    </div>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+      <div class="form-group">
+        <label>City</label>
+        <input type="text" name="city" class="form-control" value="Mountain View" required>
+      </div>
+      <div class="form-group">
+        <label>State</label>
+        <input type="text" name="state" class="form-control" value="CA" required>
+      </div>
+    </div>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+      <div class="form-group">
+        <label>Zip Code</label>
+        <input type="text" name="zip_code" class="form-control" value="94043" required>
+      </div>
+      <div class="form-group">
+        <label>Country</label>
+        <input type="text" name="country" class="form-control" value="USA" required>
+      </div>
+    </div>
+
+    <h3 style="margin-top: 1.5rem; margin-bottom: 1rem; color: var(--accent);">Payment Information (Mock)</h3>
+    <div class="form-group">
+      <label>Card Number</label>
+      <input type="text" name="card_number" class="form-control" value="4532-0150-1284-9812" required>
+    </div>
+    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem;">
+      <div class="form-group">
+        <label>Exp Month</label>
+        <input type="number" name="expiration_month" class="form-control" value="12" min="1" max="12" required>
+      </div>
+      <div class="form-group">
+        <label>Exp Year</label>
+        <input type="number" name="expiration_year" class="form-control" value="2028" required>
+      </div>
+      <div class="form-group">
+        <label>CVV</label>
+        <input type="text" name="cvv" class="form-control" value="123" required>
+      </div>
+    </div>
+
+    <div style="margin-top: 2rem;">
+      <button type="submit" class="btn" style="width: 100%; font-size: 1.1rem; padding: 0.8rem;">Complete Order</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1 style="margin-bottom: 1.5rem;">Shopping Cart</h1>
+
+{% if items and items|length > 0 %}
+<table>
+  <thead>
+    <tr>
+      <th>Product</th>
+      <th>Quantity</th>
+      <th>Unit Price</th>
+      <th>Total</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for it in items %}
+    <tr>
+      <td><strong>{{ it.name }}</strong></td>
+      <td>{{ it.quantity }}</td>
+      <td>{{ current_currency }} {{ it.display_unit_price }}</td>
+      <td>{{ current_currency }} {{ it.display_total_price }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem; background: var(--bg-surface); padding: 1.5rem; border-radius: 8px;">
+  <div>
+    <form action="/cart/empty" method="POST" style="display:inline;">
+      <button type="submit" class="btn btn-secondary">Empty Cart</button>
+    </form>
+  </div>
+  <div style="text-align: right;">
+    <p style="font-size: 1.25rem; margin-bottom: 1rem;">Subtotal: <span class="price">{{ current_currency }} {{ total_display }}</span></p>
+    <a href="/checkout" class="btn" style="font-size: 1.1rem; padding: 0.8rem 1.8rem;">Proceed to Checkout &rarr;</a>
+  </div>
+</div>
+
+{% else %}
+<div style="text-align: center; padding: 3rem; background: var(--bg-surface); border-radius: 8px;">
+  <p style="font-size: 1.25rem; color: var(--text-muted); margin-bottom: 1.5rem;">Your cart is empty.</p>
+  <a href="/" class="btn">Discover Products</a>
+</div>
+{% endif %}
+{% endblock %}

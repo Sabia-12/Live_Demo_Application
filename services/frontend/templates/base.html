@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}NovaMart - Discover What's Next{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <a href="/" class="logo">⚡ NovaMart</a>
+    <nav>
+      <a href="/">Products</a>
+      <a href="/cart">🛒 Cart</a>
+      <form action="/set_currency" method="POST" style="display:inline-flex; align-items:center;">
+        <select name="currency" onchange="this.form.submit()" style="background:#22223b; color:#fff; border:1px solid #2e3047; padding:4px 8px; border-radius:4px;">
+          {% for curr in ['USD', 'EUR', 'GBP', 'JPY', 'INR'] %}
+            <option value="{{ curr }}" {% if curr == current_currency %}selected{% endif %}>{{ curr }}</option>
+          {% endfor %}
+        </select>
+      </form>
+    </nav>
+  </header>
+
+  {% if banner_ad %}
+  <div class="banner">
+    📢 {{ banner_ad.text }} <a href="{{ banner_ad.redirect_url }}" style="color:var(--accent); font-weight:600; margin-left:8px;">View Item &rarr;</a>
+  </div>
+  {% endif %}
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer>
+    <p>NovaMart Online Shopping Microservice Platform &copy; 2026. Telemetry enabled for RCAEval RE2 benchmarking.</p>
+  </footer>
+</body>
+</html>

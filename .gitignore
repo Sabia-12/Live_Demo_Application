@@ -1,0 +1,17 @@
+# Python virtual environments & bytecode
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+
+# Docker volumes and logs
+*.log
+prometheus_data/
+redis_data/
+
+# OS specific files
+.DS_Store
+Thumbs.db

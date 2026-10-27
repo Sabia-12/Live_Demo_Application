@@ -1,0 +1,74 @@
+[
+  {
+    "id": "NM001",
+    "name": "Quantum Wireless Earbuds",
+    "description": "Active noise cancellation with 40-hour battery life and spatial audio driver.",
+    "picture": "/static/images/earbuds.png",
+    "price_usd": 79.99,
+    "categories": ["tech", "audio"]
+  },
+  {
+    "id": "NM002",
+    "name": "Solar Portable Charger",
+    "description": "25,000mAh rugged solar power bank with dual USB-C PD fast-charging ports.",
+    "picture": "/static/images/solar.png",
+    "price_usd": 49.99,
+    "categories": ["outdoor", "tech"]
+  },
+  {
+    "id": "NM003",
+    "name": "Smart LED Desk Lamp",
+    "description": "Adjustable color temperature, touch slide dimming, and integrated Qi wireless charging pad.",
+    "picture": "/static/images/lamp.png",
+    "price_usd": 34.99,
+    "categories": ["smart_home", "lifestyle"]
+  },
+  {
+    "id": "NM004",
+    "name": "Titanium Insulated Bottle",
+    "description": "Ultra-lightweight aerospace titanium flask keeps liquids cold 36h / hot 18h.",
+    "picture": "/static/images/bottle.png",
+    "price_usd": 29.99,
+    "categories": ["outdoor", "lifestyle"]
+  },
+  {
+    "id": "NM005",
+    "name": "Mechanical Keyboard Pro",
+    "description": "Custom hot-swappable tactile switches with RGB per-key backlighting and aluminum frame.",
+    "picture": "/static/images/keyboard.png",
+    "price_usd": 129.99,
+    "categories": ["tech"]
+  },
+  {
+    "id": "NM006",
+    "name": "Aroma Diffuser 360",
+    "description": "Ultrasonic cool mist aromatherapy diffuser with ambient relaxing warm glow.",
+    "picture": "/static/images/diffuser.png",
+    "price_usd": 44.99,
+    "categories": ["lifestyle", "smart_home"]
+  },
+  {
+    "id": "NM007",
+    "name": "Fitness Tracker Band",
+    "description": "Continuous SpO2, heart rate, sleep stage tracking with 14-day battery life.",
+    "picture": "/static/images/band.png",
+    "price_usd": 59.99,
+    "categories": ["tech", "outdoor"]
+  },
+  {
+    "id": "NM008",
+    "name": "Bamboo Ergonomic Stand",
+    "description": "Eco-friendly sustainable solid bamboo stand supporting laptops up to 17 inches.",
+    "picture": "/static/images/stand.png",
+    "price_usd": 39.99,
+    "categories": ["lifestyle"]
+  },
+  {
+    "id": "NM009",
+    "name": "Smart Doorbell Cam",
+    "description": "2K HDR video with AI human detection, two-way audio, and infrared night vision.",
+    "picture": "/static/images/doorbell.png",
+    "price_usd": 89.99,
+    "categories": ["smart_home", "tech"]
+  }
+]

@@ -1,0 +1,343 @@
+name: shop-app
+
+networks:
+  novamart-net:
+    driver: bridge
+
+volumes:
+  redis_data:
+  prometheus_data:
+
+services:
+  # ── REDIS CART CACHE ────────────────────────────────────────────────────────
+  redis-cart:
+    image: redis:7-alpine
+    container_name: novamart-redis-cart
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - novamart-net
+    deploy:
+      resources:
+        limits:
+          cpus: "0.20"
+          memory: 64M
+
+  # ── PRODUCT CATALOG SERVICE ─────────────────────────────────────────────────
+  productcatalogservice:
+    build:
+      context: .
+      dockerfile: services/productcatalogservice/Dockerfile
+    container_name: novamart-productcatalogservice
+    restart: unless-stopped
+    ports:
+      - "8082:8082"
+    networks:
+      - novamart-net
+    cap_add:
+      - NET_ADMIN
+    deploy:
+      resources:
+        limits:
+          cpus: "0.30"
+          memory: 150M
+
+  # ── CURRENCY SERVICE ────────────────────────────────────────────────────────
+  currencyservice:
+    build:
+      context: .
+      dockerfile: services/currencyservice/Dockerfile
+    container_name: novamart-currencyservice
+    restart: unless-stopped
+    ports:
+      - "8083:8083"
+    networks:
+      - novamart-net
+    cap_add:
+      - NET_ADMIN
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
+
+  # ── CART SERVICE ────────────────────────────────────────────────────────────
+  cartservice:
+    build:
+      context: .
+      dockerfile: services/cartservice/Dockerfile
+    container_name: novamart-cartservice
+    restart: unless-stopped
+    environment:
+      - REDIS_HOST=redis-cart
+      - REDIS_PORT=6379
+    ports:
+      - "8081:8081"
+    depends_on:
+      - redis-cart
+    networks:
+      - novamart-net
+    cap_add:
+      - NET_ADMIN
+    deploy:
+      resources:
+        limits:
+          cpus: "0.30"
+          memory: 150M
+
+  # ── RECOMMENDATION SERVICE ──────────────────────────────────────────────────
+  recommendationservice:
+    build:
+      context: .
+      dockerfile: services/recommendationservice/Dockerfile
+    container_name: novamart-recommendationservice
+    restart: unless-stopped
+    environment:
+      - PRODUCT_CATALOG_SERVICE_URL=http://productcatalogservice:8082
+    ports:
+      - "8085:8085"
+    depends_on:
+      - productcatalogservice
+    networks:
+      - novamart-net
+    cap_add:
+      - NET_ADMIN
+    deploy:
+      resources:
+        limits:
+          cpus: "0.30"
+          memory: 150M
+
+  # ── PAYMENT SERVICE ─────────────────────────────────────────────────────────
+  paymentservice:
+    build:
+      context: .
+      dockerfile: services/paymentservice/Dockerfile
+    container_name: novamart-paymentservice
+    restart: unless-stopped
+    ports:
+      - "8086:8086"
+    networks:
+      - novamart-net
+    cap_add:
+      - NET_ADMIN
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
+
+  # ── SHIPPING SERVICE ────────────────────────────────────────────────────────
+  shippingservice:
+    build:
+      context: .
+      dockerfile: services/shippingservice/Dockerfile
+    container_name: novamart-shippingservice
+    restart: unless-stopped
+    ports:
+      - "8087:8087"
+    networks:
+      - novamart-net
+    cap_add:
+      - NET_ADMIN
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
+
+  # ── EMAIL SERVICE ───────────────────────────────────────────────────────────
+  emailservice:
+    build:
+      context: .
+      dockerfile: services/emailservice/Dockerfile
+    container_name: novamart-emailservice
+    restart: unless-stopped
+    ports:
+      - "8088:8088"
+    networks:
+      - novamart-net
+    cap_add:
+      - NET_ADMIN
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
+
+  # ── AD SERVICE ──────────────────────────────────────────────────────────────
+  adservice:
+    build:
+      context: .
+      dockerfile: services/adservice/Dockerfile
+    container_name: novamart-adservice
+    restart: unless-stopped
+    ports:
+      - "8089:8089"
+    networks:
+      - novamart-net
+    cap_add:
+      - NET_ADMIN
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
+
+  # ── CHECKOUT SERVICE ────────────────────────────────────────────────────────
+  checkoutservice:
+    build:
+      context: .
+      dockerfile: services/checkoutservice/Dockerfile
+    container_name: novamart-checkoutservice
+    restart: unless-stopped
+    environment:
+      - CART_SERVICE_URL=http://cartservice:8081
+      - PRODUCT_CATALOG_SERVICE_URL=http://productcatalogservice:8082
+      - CURRENCY_SERVICE_URL=http://currencyservice:8083
+      - SHIPPING_SERVICE_URL=http://shippingservice:8087
+      - PAYMENT_SERVICE_URL=http://paymentservice:8086
+      - EMAIL_SERVICE_URL=http://emailservice:8088
+    ports:
+      - "8084:8084"
+    depends_on:
+      - cartservice
+      - productcatalogservice
+      - currencyservice
+      - paymentservice
+      - shippingservice
+      - emailservice
+    networks:
+      - novamart-net
+    cap_add:
+      - NET_ADMIN
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 200M
+
+  # ── FRONTEND STOREFRONT ─────────────────────────────────────────────────────
+  frontend:
+    build:
+      context: .
+      dockerfile: services/frontend/Dockerfile
+    container_name: novamart-frontend
+    restart: unless-stopped
+    environment:
+      - PRODUCT_CATALOG_SERVICE_URL=http://productcatalogservice:8082
+      - CURRENCY_SERVICE_URL=http://currencyservice:8083
+      - CART_SERVICE_URL=http://cartservice:8081
+      - RECOMMENDATION_SERVICE_URL=http://recommendationservice:8085
+      - SHIPPING_SERVICE_URL=http://shippingservice:8087
+      - CHECKOUT_SERVICE_URL=http://checkoutservice:8084
+      - AD_SERVICE_URL=http://adservice:8089
+    ports:
+      - "8080:8080"
+    depends_on:
+      - checkoutservice
+      - adservice
+      - recommendationservice
+    networks:
+      - novamart-net
+    cap_add:
+      - NET_ADMIN
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 200M
+
+  # ── LOAD GENERATOR ──────────────────────────────────────────────────────────
+  loadgenerator:
+    build:
+      context: .
+      dockerfile: loadgenerator/Dockerfile
+    container_name: novamart-loadgenerator
+    restart: unless-stopped
+    ports:
+      - "8090:8090"
+    depends_on:
+      - frontend
+    networks:
+      - novamart-net
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+
+  # ── PROMETHEUS ──────────────────────────────────────────────────────────────
+  prometheus:
+    image: prom/prometheus:v3.4.1
+    container_name: novamart-prometheus
+    restart: unless-stopped
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=15d"
+      - "--web.enable-lifecycle"
+    networks:
+      - novamart-net
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 512M
+
+  # ── CADVISOR ────────────────────────────────────────────────────────────────
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.52.1
+    container_name: novamart-cadvisor
+    restart: unless-stopped
+    privileged: true
+    ports:
+      - "8091:8080"
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+    devices:
+      - /dev/kmsg
+    networks:
+      - novamart-net
+    deploy:
+      resources:
+        limits:
+          cpus: "0.30"
+          memory: 200M
+
+  # ── NODE EXPORTER ───────────────────────────────────────────────────────────
+  node-exporter:
+    image: prom/node-exporter:v1.9.1
+    container_name: novamart-node-exporter
+    restart: unless-stopped
+    pid: "host"
+    ports:
+      - "9100:9100"
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    command:
+      - "--path.procfs=/host/proc"
+      - "--path.rootfs=/rootfs"
+      - "--path.sysfs=/host/sys"
+      - "--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)"
+    networks:
+      - novamart-net
+    deploy:
+      resources:
+        limits:
+          cpus: "0.10"
+          memory: 64M
