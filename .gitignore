@@ -1,11 +1,21 @@
-# Python virtual environments & bytecode
+# Dependencies & Environments
 .venv/
 venv/
+node_modules/
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
+dist/
 .pytest_cache/
+.ipynb_checkpoints/
+.env
+data/
+*.db
+*.db.bak*
+*.sqlite
+*.sqlite3
+*.sqlite*.bak*
 
 # Docker volumes and logs
 *.log

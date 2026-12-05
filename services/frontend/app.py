@@ -1,4 +1,5 @@
 import os
+import uuid
 from pathlib import Path
 from typing import Optional
 import httpx
@@ -24,7 +25,17 @@ SHIPPING_SERVICE_URL = os.getenv("SHIPPING_SERVICE_URL", "http://shippingservice
 CHECKOUT_SERVICE_URL = os.getenv("CHECKOUT_SERVICE_URL", "http://checkoutservice:8084")
 AD_SERVICE_URL = os.getenv("AD_SERVICE_URL", "http://adservice:8089")
 
-DEFAULT_USER_ID = "guest_user_1"
+def _get_user_id(request: Request) -> tuple[str, bool]:
+    uid = request.cookies.get("user_id")
+    if uid:
+        return uid, False
+    return uuid.uuid4().hex, True
+
+
+def _attach_user_cookie(response, user_id: str, is_new: bool):
+    if is_new:
+        response.set_cookie(key="user_id", value=user_id, max_age=86400 * 30)
+    return response
 
 
 async def get_currency_rate(client: httpx.AsyncClient, target_currency: str) -> float:
@@ -57,6 +68,7 @@ async def get_banner_ad(client: httpx.AsyncClient) -> Optional[dict]:
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
     curr = request.cookies.get("user_currency", "USD")
+    user_id, is_new_user = _get_user_id(request)
     async with httpx.AsyncClient(timeout=4.0) as client:
         rate = await get_currency_rate(client, curr)
         banner = await get_banner_ad(client)
@@ -75,14 +87,14 @@ async def home(request: Request):
         # 2. Recommendations
         recommendations = []
         try:
-            rec_resp = await client.get(f"{RECOMMENDATION_SERVICE_URL}/recommendations/{DEFAULT_USER_ID}")
+            rec_resp = await client.get(f"{RECOMMENDATION_SERVICE_URL}/recommendations/{user_id}")
             if rec_resp.status_code == 200:
                 rec_ids = rec_resp.json().get("product_ids", [])
                 recommendations = [p for p in products if p["id"] in rec_ids][:3]
         except Exception:
             pass
 
-    return templates.TemplateResponse(
+    response = templates.TemplateResponse(
         request=request,
         name="home.html",
         context={
@@ -92,6 +104,7 @@ async def home(request: Request):
             "banner_ad": banner,
         },
     )
+    return _attach_user_cookie(response, user_id, is_new_user)
 
 
 @app.get("/product/{product_id}", response_class=HTMLResponse)
@@ -121,17 +134,20 @@ async def product_detail(request: Request, product_id: str):
 
 @app.post("/cart")
 async def add_to_cart(request: Request, product_id: str = Form(...), quantity: int = Form(1)):
+    user_id, is_new_user = _get_user_id(request)
     async with httpx.AsyncClient(timeout=4.0) as client:
         await client.post(
             f"{CART_SERVICE_URL}/cart/items",
-            json={"user_id": DEFAULT_USER_ID, "item": {"product_id": product_id, "quantity": quantity}},
+            json={"user_id": user_id, "item": {"product_id": product_id, "quantity": quantity}},
         )
-    return RedirectResponse(url="/cart", status_code=status.HTTP_303_SEE_OTHER)
+    response = RedirectResponse(url="/cart", status_code=status.HTTP_303_SEE_OTHER)
+    return _attach_user_cookie(response, user_id, is_new_user)
 
 
 @app.get("/cart", response_class=HTMLResponse)
 async def view_cart(request: Request):
     curr = request.cookies.get("user_currency", "USD")
+    user_id, is_new_user = _get_user_id(request)
     items = []
     total_usd = 0.0
 
@@ -140,7 +156,7 @@ async def view_cart(request: Request):
         banner = await get_banner_ad(client)
 
         try:
-            c_resp = await client.get(f"{CART_SERVICE_URL}/cart/{DEFAULT_USER_ID}")
+            c_resp = await client.get(f"{CART_SERVICE_URL}/cart/{user_id}")
             if c_resp.status_code == 200:
                 cart_items = c_resp.json().get("items", [])
                 for it in cart_items:
@@ -162,7 +178,7 @@ async def view_cart(request: Request):
         except Exception:
             pass
 
-    return templates.TemplateResponse(
+    response = templates.TemplateResponse(
         request=request,
         name="cart.html",
         context={
@@ -172,13 +188,16 @@ async def view_cart(request: Request):
             "banner_ad": banner,
         },
     )
+    return _attach_user_cookie(response, user_id, is_new_user)
 
 
 @app.post("/cart/empty")
-async def empty_cart():
+async def empty_cart(request: Request):
+    user_id, is_new_user = _get_user_id(request)
     async with httpx.AsyncClient(timeout=4.0) as client:
-        await client.delete(f"{CART_SERVICE_URL}/cart/{DEFAULT_USER_ID}")
-    return RedirectResponse(url="/cart", status_code=status.HTTP_303_SEE_OTHER)
+        await client.delete(f"{CART_SERVICE_URL}/cart/{user_id}")
+    response = RedirectResponse(url="/cart", status_code=status.HTTP_303_SEE_OTHER)
+    return _attach_user_cookie(response, user_id, is_new_user)
 
 
 @app.get("/checkout", response_class=HTMLResponse)
@@ -208,8 +227,9 @@ async def process_checkout(
     cvv: str = Form(...),
 ):
     curr = request.cookies.get("user_currency", "USD")
+    user_id, is_new_user = _get_user_id(request)
     payload = {
-        "user_id": DEFAULT_USER_ID,
+        "user_id": user_id,
         "user_currency": curr,
         "email": email,
         "address": {
@@ -231,14 +251,23 @@ async def process_checkout(
         banner = await get_banner_ad(client)
         resp = await client.post(f"{CHECKOUT_SERVICE_URL}/checkout", json=payload)
         if resp.status_code != 200:
-            raise HTTPException(status_code=500, detail="Checkout processing failed")
+            detail = "Checkout processing failed"
+            try:
+                detail = resp.json().get("detail", detail)
+            except Exception:
+                pass
+            raise HTTPException(
+                status_code=resp.status_code if 400 <= resp.status_code < 500 else 500,
+                detail=detail,
+            )
         order_data = resp.json()
 
-    return templates.TemplateResponse(
+    response = templates.TemplateResponse(
         request=request,
         name="confirmation.html",
         context={"order": order_data, "current_currency": curr, "banner_ad": banner},
     )
+    return _attach_user_cookie(response, user_id, is_new_user)
 
 
 @app.post("/set_currency")

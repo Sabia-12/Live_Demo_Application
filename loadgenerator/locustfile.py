@@ -44,10 +44,14 @@ class NovaMartShopper(HttpUser):
     @task(2)
     def checkout_flow(self):
         """Complete an order checkout."""
-        # 1. View checkout page
+        # 1. Ensure current user's cart has at least one item
+        pid = random.choice(PRODUCTS)
+        self.client.post("/cart", data={"product_id": pid, "quantity": 1})
+
+        # 2. View checkout page
         self.client.get("/checkout")
 
-        # 2. Complete order submission
+        # 3. Complete order submission
         self.client.post(
             "/checkout",
             data={
